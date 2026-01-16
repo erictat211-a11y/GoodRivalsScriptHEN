@@ -1,0 +1,586 @@
+--==========================================================
+-- RIVALS GUI v4.0 - ULTIMATE EDITION
+-- Fixes: Movement, Aimbot Parts, All Themes Restored
+--==========================================================
+repeat task.wait() until game:IsLoaded()
+
+--========================
+-- SERVICES
+--========================
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+--========================
+-- THEME CONFIGURATION
+--========================
+local CurrentTheme = "Default"
+local ThemeObjects = {} -- Registry
+
+-- Color Palettes
+local Themes = {
+	Default = {
+		Main = Color3.fromRGB(20, 20, 20),
+		Secondary = Color3.fromRGB(35, 35, 35),
+		Accent = Color3.fromRGB(140, 95, 255),
+		Text = Color3.fromRGB(255, 255, 255),
+		Outline = Color3.fromRGB(60, 40, 120)
+	},
+	Rivals = {
+		Main = Color3.fromRGB(20, 20, 20),        -- Dark background
+        Secondary = Color3.fromRGB(35, 35, 35),   -- Slightly lighter panels
+        Accent = Color3.fromRGB(140, 95, 255),    -- Purple highlights/buttons
+        Text = Color3.fromRGB(255, 255, 0),       -- Bright yellow text
+        Outline = Color3.fromRGB(255, 215, 0)     -- Gold/yellow outlines
+	},
+	Moon = {
+		Main = Color3.fromRGB(20, 25, 35),
+		Secondary = Color3.fromRGB(30, 40, 55),
+		Accent = Color3.fromRGB(100, 150, 255),
+		Text = Color3.fromRGB(220, 230, 255),
+		Outline = Color3.fromRGB(50, 80, 150)
+	},
+	Lunar = {
+		Main = Color3.fromRGB(15, 10, 25),
+		Secondary = Color3.fromRGB(25, 20, 40),
+		Accent = Color3.fromRGB(180, 80, 255),
+		Text = Color3.fromRGB(240, 200, 255),
+		Outline = Color3.fromRGB(100, 40, 150)
+	},
+	Lava = {
+		Main = Color3.fromRGB(25, 10, 10),
+		Secondary = Color3.fromRGB(50, 20, 20),
+		Accent = Color3.fromRGB(255, 60, 0),
+		Text = Color3.fromRGB(255, 200, 0),
+		Outline = Color3.fromRGB(150, 40, 0)
+	},
+	Candy = {
+		Main = Color3.fromRGB(255, 240, 245),
+		Secondary = Color3.fromRGB(255, 220, 230),
+		Accent = Color3.fromRGB(255, 105, 180), -- Hot Pink
+		Text = Color3.fromRGB(0, 150, 150), -- Teal Text
+		Outline = Color3.fromRGB(0, 200, 200)
+	},
+	YingYang = {
+		Main = Color3.fromRGB(250, 250, 250),
+		Secondary = Color3.fromRGB(230, 230, 230),
+		Accent = Color3.fromRGB(10, 10, 10),
+		Text = Color3.fromRGB(0, 0, 0),
+		Outline = Color3.fromRGB(80, 80, 80)
+	},
+	Radioactive = {
+		Main = Color3.fromRGB(10,20,10),
+		Secondary = Color3.fromRGB(20,40,20),
+		Accent = Color3.fromRGB(0,255,80),
+		Text = Color3.fromRGB(200,255,200),
+		Outline = Color3.fromRGB(0,180,60)
+	},
+	BloodMoon = {
+		Main = Color3.fromRGB(30,5,5),
+		Secondary = Color3.fromRGB(55,10,10),
+		Accent = Color3.fromRGB(200,0,0),
+		Text = Color3.fromRGB(255,200,200),
+		Outline = Color3.fromRGB(120,0,0)
+	},
+	Galaxy = {
+		Main = Color3.fromRGB(10,10,30),
+		Secondary = Color3.fromRGB(20,20,55),
+		Accent = Color3.fromRGB(120,80,255),
+		Text = Color3.fromRGB(220,220,255),
+		Outline = Color3.fromRGB(80,60,160)
+	},
+	Rainbow = { -- Logic handled in loop
+		Main = Color3.fromRGB(20, 20, 30),
+		Secondary = Color3.fromRGB(30, 30, 45),
+		Accent = Color3.fromRGB(255, 0, 0),
+		Text = Color3.fromRGB(255, 255, 255),
+		Outline = Color3.fromRGB(255, 255, 255)
+	}
+}
+
+-- Register Objects for Theme Updates
+local function registerTheme(instance, props)
+	table.insert(ThemeObjects, {Object = instance, Props = props})
+end
+
+local function UpdateThemes()
+	local colors = Themes[CurrentTheme] or Themes.Default
+	
+	if CurrentTheme == "Rainbow" then
+		local t = tick() * 0.5
+		local rainbow = Color3.fromHSV(t % 1, 0.8, 1)
+		colors = {
+			Main = Color3.fromRGB(25, 25, 35),
+			Secondary = Color3.fromRGB(40, 40, 55),
+			Accent = rainbow,
+			Text = Color3.fromRGB(255, 255, 255),
+			Outline = rainbow
+		}
+	end
+
+	for _, data in ipairs(ThemeObjects) do
+		local obj = data.Object
+		if obj and obj.Parent then
+			for prop, colorKey in pairs(data.Props) do
+				if colors[colorKey] then
+					local targetColor = colors[colorKey]
+					
+					-- Special handling for Candy/YingYang text contrast on buttons
+					if (CurrentTheme == "YingYang" or CurrentTheme == "Candy") and colorKey == "Text" and obj:IsA("TextButton") and data.Props.BackgroundColor3 == "Accent" then
+						targetColor = Color3.fromRGB(255, 255, 255)
+					end
+
+					TweenService:Create(obj, TweenInfo.new(0.3), {[prop] = targetColor}):Play()
+				end
+			end
+		end
+	end
+end
+
+RunService.RenderStepped:Connect(function()
+	if CurrentTheme == "Rainbow" then UpdateThemes() end
+end)
+
+--========================
+-- GUI CLEANUP & SETUP
+--========================
+local pg = player:WaitForChild("PlayerGui")
+for _, g in ipairs(pg:GetChildren()) do
+	if g.Name == "RivalsGuiV4" then g:Destroy() end
+end
+
+local gui = Instance.new("ScreenGui", pg)
+gui.Name = "RivalsGuiV4"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.DisplayOrder = 9999
+
+-- UI Helper Functions
+local function CreateFrame(parent, size, pos, colorKey, radius)
+	local f = Instance.new("Frame", parent)
+	f.Size = size; f.Position = pos or UDim2.new()
+	f.BorderSizePixel = 0
+	if radius then Instance.new("UICorner", f).CornerRadius = UDim.new(0, radius) end
+	registerTheme(f, {BackgroundColor3 = colorKey})
+	return f
+end
+
+local function CreateBtn(parent, size, pos, text)
+	local b = Instance.new("TextButton", parent)
+	b.Size = size; b.Position = pos
+	b.Text = text; b.Font = Enum.Font.GothamBlack
+	b.TextSize = 14; b.AutoButtonColor = true
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 8)
+	registerTheme(b, {BackgroundColor3 = "Accent", TextColor3 = "Text"})
+	return b
+end
+
+local function CreateLabel(parent, size, pos, text)
+	local l = Instance.new("TextLabel", parent)
+	l.Size = size; l.Position = pos
+	l.BackgroundTransparency = 1; l.Text = text
+	l.Font = Enum.Font.GothamBold; l.TextSize = 14
+	l.TextXAlignment = Enum.TextXAlignment.Center
+	registerTheme(l, {TextColor3 = "Text"})
+	return l
+end
+
+--========================
+-- MAIN WINDOW
+--========================
+local main = CreateFrame(gui, UDim2.fromScale(0.36, 0.74), UDim2.fromScale(0.32, 0.13), "Main", 18)
+main.Active = true; main.Draggable = true
+
+local stroke = Instance.new("UIStroke", main)
+stroke.Thickness = 2
+registerTheme(stroke, {Color = "Outline"})
+
+-- Header
+local header = CreateFrame(main, UDim2.fromScale(1, 0.11), UDim2.new(), "Secondary", 18)
+local title = CreateLabel(header, UDim2.fromScale(0.5, 1), UDim2.fromScale(0.04, 0), "RIVALS GUI v4.0")
+title.TextXAlignment = Enum.TextXAlignment.Left; title.TextSize = 20
+
+local closeBtn = CreateBtn(header, UDim2.fromScale(0.08, 0.6), UDim2.fromScale(0.9, 0.2), "X")
+-- Force Red for Close Button
+for i,v in ipairs(ThemeObjects) do if v.Object == closeBtn then table.remove(ThemeObjects, i) end end
+closeBtn.BackgroundColor3 = Color3.fromRGB(200, 60, 60)
+registerTheme(closeBtn, {TextColor3 = "Text"}) 
+
+-- Tabs
+local sidebar = CreateFrame(main, UDim2.fromScale(0.27, 0.89), UDim2.fromScale(0, 0.11), "Secondary", 14)
+local tabCombat = CreateBtn(sidebar, UDim2.fromScale(0.85, 0.095), UDim2.fromScale(0.075, 0.05), "COMBAT")
+local tabVisuals = CreateBtn(sidebar, UDim2.fromScale(0.85, 0.095), UDim2.fromScale(0.075, 0.17), "VISUALS")
+local tabMisc = CreateBtn(sidebar, UDim2.fromScale(0.85, 0.095), UDim2.fromScale(0.075, 0.29), "MISC")
+
+-- Set Tabs to Secondary Color
+registerTheme(tabCombat, {BackgroundColor3 = "Secondary", TextColor3 = "Text"})
+registerTheme(tabVisuals, {BackgroundColor3 = "Secondary", TextColor3 = "Text"})
+registerTheme(tabMisc, {BackgroundColor3 = "Secondary", TextColor3 = "Text"})
+
+-- Panels
+local content = Instance.new("Frame", main)
+content.Size = UDim2.fromScale(0.73, 0.89); content.Position = UDim2.fromScale(0.27, 0.11); content.BackgroundTransparency = 1
+
+local pCombat = Instance.new("Frame", content); pCombat.Size = UDim2.fromScale(1,1); pCombat.BackgroundTransparency=1
+local pVisuals = Instance.new("Frame", content); pVisuals.Size = UDim2.fromScale(1,1); pVisuals.BackgroundTransparency=1; pVisuals.Visible=false
+local pMisc = Instance.new("Frame", content); pMisc.Size = UDim2.fromScale(1,1); pMisc.BackgroundTransparency=1; pMisc.Visible=false
+
+local function SwitchTab(p)
+	pCombat.Visible = false; pVisuals.Visible = false; pMisc.Visible = false
+	p.Visible = true
+end
+tabCombat.MouseButton1Click:Connect(function() SwitchTab(pCombat) end)
+tabVisuals.MouseButton1Click:Connect(function() SwitchTab(pVisuals) end)
+tabMisc.MouseButton1Click:Connect(function() SwitchTab(pMisc) end)
+
+--==========================================================
+-- COMBAT TAB - FULL FIXED (Buttons Now Work, No Theme Stuff)
+--==========================================================
+
+-- Buttons
+local btnBoost = CreateBtn(pCombat, UDim2.fromScale(0.9, 0.085), UDim2.fromScale(0.05, 0.05), "BOOST: OFF")
+local btnJump = CreateBtn(pCombat, UDim2.fromScale(0.9, 0.085), UDim2.fromScale(0.05, 0.15), "INF JUMP: OFF")
+local btnAimbot = CreateBtn(pCombat, UDim2.fromScale(0.9, 0.085), UDim2.fromScale(0.05, 0.45), "AIMBOT: OFF")
+local btnKey = CreateBtn(pCombat, UDim2.fromScale(0.44, 0.085), UDim2.fromScale(0.05, 0.55), "Key: RMB")
+local btnPart = CreateBtn(pCombat, UDim2.fromScale(0.44, 0.085), UDim2.fromScale(0.51, 0.55), "Part: HEAD")
+
+-- STATE VARIABLES
+local boostOn = false
+local infJumpOn = false
+local aimbotOn = false
+local aimbotBind = Enum.UserInputType.MouseButton2
+local aimbotPart = "Head"
+local availableParts = {"Head", "UpperTorso", "LowerTorso", "HumanoidRootPart"}
+local partIndex = 1
+
+-- SPEED SLIDER + TEXTBOX
+local lblSpeed = CreateLabel(pCombat, UDim2.fromScale(0.9, 0.05), UDim2.fromScale(0.05, 0.26), "Speed Adjustment")
+lblSpeed.TextXAlignment = Enum.TextXAlignment.Left
+
+local speedBg = CreateFrame(pCombat, UDim2.fromScale(0.9, 0.04), UDim2.fromScale(0.05, 0.32), "Secondary", 4)
+local speedFill = CreateFrame(speedBg, UDim2.fromScale(0.3,1), UDim2.new(), "Accent", 4)
+
+local speedVal = 50
+local maxSpeed = 100
+local dragging = false
+
+local speedBox = Instance.new("TextBox", pCombat)
+speedBox.Size = UDim2.new(0,60,0,25)
+speedBox.Position = UDim2.new(0.95,-60,0.32,0)
+speedBox.Text = tostring(speedVal)
+speedBox.ClearTextOnFocus = false
+speedBox.BackgroundColor3 = Color3.fromRGB(30,30,30)
+speedBox.TextColor3 = Color3.new(1,1,1)
+speedBox.TextScaled = true
+
+-- SLIDER & TEXTBOX FUNCTIONALITY
+speedBg.InputBegan:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1 then dragging = true end
+end)
+UserInputService.InputEnded:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1 then dragging = false end
+end)
+UserInputService.InputChanged:Connect(function(i)
+	if dragging and i.UserInputType == Enum.UserInputType.MouseMovement then
+		local s = math.clamp((i.Position.X - speedBg.AbsolutePosition.X) / speedBg.AbsoluteSize.X, 0, 1)
+		speedVal = math.floor(s * maxSpeed)
+		speedFill.Size = UDim2.fromScale(speedVal/maxSpeed, 1)
+		speedBox.Text = tostring(speedVal)
+	end
+end)
+speedBox.FocusLost:Connect(function()
+	local val = tonumber(speedBox.Text)
+	if val then
+		speedVal = math.clamp(val, 0, maxSpeed)
+		speedFill.Size = UDim2.fromScale(speedVal/maxSpeed, 1)
+		speedBox.Text = tostring(speedVal)
+	else
+		speedBox.Text = tostring(speedVal)
+	end
+end)
+
+-- BUTTON TOGGLES
+btnBoost.MouseButton1Click:Connect(function()
+	boostOn = not boostOn
+	btnBoost.Text = boostOn and "BOOST: ON" or "BOOST: OFF"
+	if not boostOn and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+		local hrp = player.Character.HumanoidRootPart
+		hrp.AssemblyLinearVelocity = Vector3.new(0, hrp.AssemblyLinearVelocity.Y, 0)
+	end
+end)
+
+btnJump.MouseButton1Click:Connect(function()
+	infJumpOn = not infJumpOn
+	btnJump.Text = infJumpOn and "INF JUMP: ON" or "INF JUMP: OFF"
+end)
+
+btnAimbot.MouseButton1Click:Connect(function()
+	aimbotOn = not aimbotOn
+	btnAimbot.Text = aimbotOn and "AIMBOT: ON" or "AIMBOT: OFF"
+end)
+
+-- PART CYCLE
+btnPart.MouseButton1Click:Connect(function()
+	partIndex = partIndex + 1
+	if partIndex > #availableParts then partIndex = 1 end
+	aimbotPart = availableParts[partIndex]
+	btnPart.Text = "Part: " .. string.upper(aimbotPart)
+end)
+
+-- KEYBIND
+btnKey.MouseButton1Click:Connect(function()
+	btnKey.Text = "..."
+	local conn
+	conn = UserInputService.InputBegan:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.Keyboard then
+			aimbotBind = input.KeyCode
+			btnKey.Text = "Key: " .. input.KeyCode.Name
+			conn:Disconnect()
+		elseif input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.MouseButton2 then
+			aimbotBind = input.UserInputType
+			btnKey.Text = "Key: " .. ((input.UserInputType == Enum.UserInputType.MouseButton1) and "M1" or "M2")
+			conn:Disconnect()
+		end
+	end)
+end)
+
+-- MAIN LOOP
+local jumpDebounce = false
+RunService.RenderStepped:Connect(function()
+	local char = player.Character
+	if not char then return end
+	local hrp = char:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+
+-- BOOST (velocity-based, horizontal only)
+if boostOn then
+	local cam = workspace.CurrentCamera
+	local vel = Vector3.new(0, hrp.AssemblyLinearVelocity.Y, 0) -- preserve current Y velocity
+
+	local moveDir = Vector3.new(0,0,0)
+
+	if UserInputService:IsKeyDown(Enum.KeyCode.W) then moveDir += cam.CFrame.LookVector end
+	if UserInputService:IsKeyDown(Enum.KeyCode.S) then moveDir -= cam.CFrame.LookVector end
+	if UserInputService:IsKeyDown(Enum.KeyCode.A) then moveDir -= cam.CFrame.RightVector end
+	if UserInputService:IsKeyDown(Enum.KeyCode.D) then moveDir += cam.CFrame.RightVector end
+
+	-- Flatten Y to prevent flying
+	moveDir = Vector3.new(moveDir.X, 0, moveDir.Z)
+	if moveDir.Magnitude > 0 then
+		moveDir = moveDir.Unit * speedVal
+	end
+
+	vel = Vector3.new(moveDir.X, hrp.AssemblyLinearVelocity.Y, moveDir.Z)
+	hrp.AssemblyLinearVelocity = vel
+end
+
+	-- AIMBOT
+	if aimbotOn then
+		local pressing = false
+		if typeof(aimbotBind) == "EnumItem" then
+			if aimbotBind.EnumType == Enum.KeyCode then
+				pressing = UserInputService:IsKeyDown(aimbotBind)
+			else
+				pressing = UserInputService:IsMouseButtonPressed(aimbotBind)
+			end
+		end
+
+		if pressing then
+			local closestPart = nil
+			local minDist = math.huge
+			local mousePos = UserInputService:GetMouseLocation()
+
+			for _, p in ipairs(Players:GetPlayers()) do
+				if p ~= player and p.Character then
+					local target = p.Character:FindFirstChild(aimbotPart)
+					if target then
+						local pos, vis = workspace.CurrentCamera:WorldToViewportPoint(target.Position)
+						if vis then
+							local mag = (Vector2.new(pos.X,pos.Y) - mousePos).Magnitude
+							if mag < minDist then
+								minDist = mag
+								closestPart = target
+							end
+						end
+					end
+				end
+			end
+
+			if closestPart then
+				workspace.CurrentCamera.CFrame = CFrame.new(workspace.CurrentCamera.CFrame.Position, closestPart.Position)
+			end
+		end
+	end
+end)
+
+-- INFINITE JUMP
+UserInputService.JumpRequest:Connect(function()
+	if not infJumpOn then return end
+	if jumpDebounce then return end
+	jumpDebounce = true
+
+	local char = player.Character
+	if char and char:FindFirstChild("HumanoidRootPart") then
+		local hrp = char.HumanoidRootPart
+		local vel = hrp.AssemblyLinearVelocity
+		hrp.AssemblyLinearVelocity = Vector3.new(vel.X, 50, vel.Z)
+	end
+
+	task.delay(0.1, function() jumpDebounce = false end)
+end)
+
+--==========================================================
+-- VISUALS TAB
+--==========================================================
+local btnESP = CreateBtn(pVisuals, UDim2.fromScale(0.9, 0.085), UDim2.fromScale(0.05, 0.05), "ESP: OFF")
+local lblTheme = CreateLabel(pVisuals, UDim2.fromScale(0.9, 0.05), UDim2.fromScale(0.05, 0.18), "Select Theme:")
+lblTheme.TextXAlignment = Enum.TextXAlignment.Left
+
+local scrollTheme = Instance.new("ScrollingFrame", pVisuals)
+scrollTheme.Size = UDim2.fromScale(0.9, 0.6); scrollTheme.Position = UDim2.fromScale(0.05, 0.25)
+scrollTheme.BorderSizePixel = 0
+registerTheme(scrollTheme, {BackgroundColor3 = "Secondary", ScrollBarImageColor3 = "Accent"})
+Instance.new("UICorner", scrollTheme).CornerRadius = UDim.new(0,8)
+local layoutT = Instance.new("UIListLayout", scrollTheme); layoutT.Padding = UDim.new(0,5)
+
+local themesList = {"Default", "Moon", "Lunar", "Lava", "Candy", "YingYang", "Rivals", "Radioactive", "Galaxy", "BloodMoon", "Rainbow"}
+for _, name in ipairs(themesList) do
+	local b = CreateBtn(scrollTheme, UDim2.new(1, -10, 0, 35), UDim2.new(), name)
+	b.MouseButton1Click:Connect(function() CurrentTheme = name; UpdateThemes() end)
+end
+scrollTheme.CanvasSize = UDim2.new(0,0,0, layoutT.AbsoluteContentSize.Y+10)
+
+--========================
+-- ESP LOGIC (Fixed, Lightweight)
+--========================
+local espFolder = Instance.new("Folder", gui)
+local espData = {} -- Stores highlight + billboard per player
+local espOn = false
+
+btnESP.MouseButton1Click:Connect(function()
+	espOn = not espOn
+	btnESP.Text = espOn and "ESP: ON" or "ESP: OFF"
+
+	if not espOn then
+		-- Turn off ESP
+		for _, data in pairs(espData) do
+			if data.hl then data.hl:Destroy() end
+			if data.bb then data.bb:Destroy() end
+		end
+		espData = {}
+		return
+	end
+
+	-- ESP loop
+	RunService.RenderStepped:Connect(function()
+		if not espOn then return end
+
+		for _, p in ipairs(Players:GetPlayers()) do
+			if p ~= player and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+				if not espData[p] then
+					-- Create Highlight
+					local hl = Instance.new("Highlight")
+					hl.Adornee = p.Character
+					hl.FillColor = Themes[CurrentTheme] and Themes[CurrentTheme].Accent or Themes.Default.Accent
+					hl.OutlineColor = Themes[CurrentTheme] and Themes[CurrentTheme].Outline or Themes.Default.Outline
+					hl.FillTransparency = 0.5
+					hl.Parent = espFolder
+
+					-- Create BillboardGui for distance
+					local bb = Instance.new("BillboardGui")
+					bb.Name = "DistanceBB"
+					bb.Adornee = p.Character:FindFirstChild("HumanoidRootPart")
+					bb.Size = UDim2.new(0,100,0,50)
+					bb.StudsOffset = Vector3.new(0,3,0)
+					bb.AlwaysOnTop = true
+					bb.Parent = espFolder
+
+					local label = Instance.new("TextLabel")
+					label.Size = UDim2.new(1,0,1,0)
+					label.BackgroundTransparency = 0.5
+					label.BackgroundColor3 = Color3.new(0,0,0)
+					label.TextColor3 = Color3.new(1,1,1)
+					label.TextScaled = true
+					label.Font = Enum.Font.SourceSansBold
+					label.Parent = bb
+
+					espData[p] = {hl = hl, bb = bb, label = label}
+				end
+
+				-- Update distance
+				local hrp = p.Character:FindFirstChild("HumanoidRootPart")
+				if hrp and player.Character and player.Character:FindFirstChild("HumanoidRootPart") then
+					local dist = (hrp.Position - player.Character.HumanoidRootPart.Position).Magnitude
+					espData[p].label.Text = string.format("Studs: %.1f", dist)
+				end
+			elseif espData[p] then
+				-- Remove ESP if player died/disconnected
+				if espData[p].hl then espData[p].hl:Destroy() end
+				if espData[p].bb then espData[p].bb:Destroy() end
+				espData[p] = nil
+			end
+		end
+	end)
+end)
+
+--==========================================================
+-- MISC TAB
+--==========================================================
+local btnMouse = CreateBtn(pMisc, UDim2.fromScale(0.9, 0.085), UDim2.fromScale(0.05, 0.05), "UNLOCK MOUSE (T)")
+local lblTP = CreateLabel(pMisc, UDim2.fromScale(0.9, 0.05), UDim2.fromScale(0.05, 0.18), "Teleport to Player:")
+lblTP.TextXAlignment = Enum.TextXAlignment.Left
+
+-- Mouse Unlock
+local mouseUnlocked = false
+local function ToggleMouse()
+	mouseUnlocked = not mouseUnlocked
+	if mouseUnlocked then
+		UserInputService.MouseIconEnabled = true
+		UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+		btnMouse.Text = "LOCK MOUSE (T)"
+	else
+		UserInputService.MouseIconEnabled = false
+		UserInputService.MouseBehavior = Enum.MouseBehavior.LockCenter
+		btnMouse.Text = "UNLOCK MOUSE (T)"
+	end
+end
+btnMouse.MouseButton1Click:Connect(ToggleMouse)
+UserInputService.InputBegan:Connect(function(i, gp) if not gp and i.KeyCode == Enum.KeyCode.T then ToggleMouse() end end)
+
+-- TP List
+local scrollTP = Instance.new("ScrollingFrame", pMisc)
+scrollTP.Size = UDim2.fromScale(0.9, 0.6); scrollTP.Position = UDim2.fromScale(0.05, 0.25)
+scrollTP.BorderSizePixel = 0
+registerTheme(scrollTP, {BackgroundColor3 = "Secondary", ScrollBarImageColor3 = "Accent"})
+Instance.new("UICorner", scrollTP).CornerRadius = UDim.new(0,8)
+local layoutTP = Instance.new("UIListLayout", scrollTP); layoutTP.Padding = UDim.new(0,5)
+
+local function RefreshTP()
+	for _, c in ipairs(scrollTP:GetChildren()) do if c:IsA("TextButton") then c:Destroy() end end
+	for _, p in ipairs(Players:GetPlayers()) do
+		if p ~= player then
+			local b = CreateBtn(scrollTP, UDim2.new(1, -10, 0, 35), UDim2.new(), p.Name)
+			b.MouseButton1Click:Connect(function()
+				if player.Character and p.Character and p.Character:FindFirstChild("HumanoidRootPart") then
+					player.Character.HumanoidRootPart.CFrame = p.Character.HumanoidRootPart.CFrame * CFrame.new(0,0,3)
+				end
+			end)
+		end
+	end
+	scrollTP.CanvasSize = UDim2.new(0,0,0, layoutTP.AbsoluteContentSize.Y+10)
+end
+RefreshTP()
+local btnRefresh = CreateBtn(pMisc, UDim2.fromScale(0.9, 0.08), UDim2.fromScale(0.05, 0.88), "Refresh Players")
+btnRefresh.MouseButton1Click:Connect(RefreshTP)
+
+--========================
+-- INIT
+--========================
+closeBtn.MouseButton1Click:Connect(function() gui:Destroy() end)
+UpdateThemes() -- Apply Default
+
+print("Rivals GUI v4.0 Ultimate Loaded")
